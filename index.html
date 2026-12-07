@@ -3,160 +3,700 @@
 <html lang="de">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Für Aliki ❤️</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Für Aliki – 4 Jahre</title>
+
 <style>
 *{box-sizing:border-box}
+
 body{
- margin:0;min-height:100vh;overflow:hidden;
- background:#080609;color:white;
- font-family:Arial,sans-serif;
- display:flex;align-items:center;justify-content:center;
- text-align:center;
- background-image:
- linear-gradient(#ffffff09 1px,transparent 1px),
- linear-gradient(90deg,#ffffff09 1px,transparent 1px);
- background-size:40px 40px;
+  margin:0;
+  background:#050609;
+  color:#fff;
+  font-family:Arial,Helvetica,sans-serif;
+  overflow:hidden;
 }
-main{width:100%;padding:20px;max-width:850px}
-.small{
- color:#ff7890;font:11px monospace;
- letter-spacing:4px;text-transform:uppercase
+
+canvas{
+  display:block;
+  width:100vw;
+  height:100vh;
 }
-h1{font-size:clamp(35px,7vw,60px);margin:18px 0 10px}
-p{color:#b9aab0}
-canvas{width:100%;max-width:680px;height:auto}
-button{
- background:#ff31571c;color:white;
- border:1px solid #ff3157;border-radius:30px;
- padding:14px 28px;font-size:15px;cursor:pointer
+
+#heading{
+  position:fixed;
+  top:20px;
+  width:100%;
+  text-align:center;
+  pointer-events:none;
+  letter-spacing:2px;
+  text-shadow:0 0 15px #ff1744;
+  z-index:2;
 }
-#message{
- opacity:0;transition:opacity 2s;
- font-size:clamp(17px,3vw,23px);
- color:#ffdce3;margin-top:22px
+
+#heading h1{
+  font-size:clamp(20px,4vw,32px);
+  margin:0 0 8px;
+  color:#ff315c;
 }
-#message.show{opacity:1}
-.formula{font:11px monospace;color:#887780;margin-top:20px}
+
+#heading p{
+  margin:5px 0;
+  color:#ddd;
+  font-size:clamp(12px,2vw,16px);
+}
+
+#startScreen{
+  position:fixed;
+  inset:0;
+  z-index:10;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  flex-direction:column;
+  background:rgba(5,6,9,.78);
+  backdrop-filter:blur(5px);
+  transition:opacity 1s ease;
+}
+
+#startScreen.hidden{
+  opacity:0;
+  pointer-events:none;
+}
+
+#startButton{
+  padding:18px 48px;
+  border:2px solid #ff315c;
+  border-radius:50px;
+  background:rgba(255,23,68,.08);
+  color:#ff5275;
+  font-size:20px;
+  font-weight:bold;
+  letter-spacing:4px;
+  cursor:pointer;
+  box-shadow:0 0 18px #ff1744, inset 0 0 15px #ff1744;
+  transition:.3s;
+  animation:pulse 2s infinite;
+}
+
+#startButton:hover{
+  background:#ff1744;
+  color:white;
+  box-shadow:0 0 35px #ff1744;
+  transform:scale(1.06);
+}
+
+#startCaption{
+  margin-top:22px;
+  color:#aaa;
+  font-size:13px;
+  letter-spacing:2px;
+  text-align:center;
+}
+
+@keyframes pulse{
+  0%,100%{box-shadow:0 0 12px #ff1744,inset 0 0 10px #ff1744}
+  50%{box-shadow:0 0 30px #ff1744,inset 0 0 20px #ff1744}
+}
 </style>
 </head>
+
 <body>
-<main>
-<div class="small">Eine kleine mathematische Studie</div>
-<h1>Für Aliki<span style="color:#ff3157">.</span></h1>
-<p>Manche Dinge lassen sich nicht berechnen.<br>Dieses hier versucht es trotzdem.</p>
-<canvas id="canvas" width="800" height="550"></canvas>
-<br>
-<button id="button">Die Bewegung beginnen</button>
-<div id="message">
-Von allen Punkten im Universum finde ich immer wieder zu dir. ❤️
+
+<div id="heading">
+  <h1>Aliki &amp; Roni</h1>
+  <p>Alles Gute zum 4-jährigen</p>
+  <p>Ich liebe dich.</p>
 </div>
-<div class="formula">
-x(t) = 16 sin³(t) · y(t) = 13 cos(t) − 5 cos(2t) − 2 cos(3t) − cos(4t)
+
+<div id="startScreen">
+  <button id="startButton">START</button>
+  <div id="startCaption">
+    Eine kleine Überraschung für dich ❤️
+  </div>
 </div>
-</main>
+
+<audio id="music" src="musik.mp3" preload="auto" loop></audio>
+
+<canvas id="canvas"></canvas>
 
 <script>
 const canvas=document.getElementById("canvas");
 const ctx=canvas.getContext("2d");
-const button=document.getElementById("button");
-const message=document.getElementById("message");
 
-let started=false,progress=0;
-const particles=Array.from({length:220},()=>({
- x:Math.random()*800,y:Math.random()*550,
- vx:0,vy:0,size:Math.random()*2+0.4,
- phase:Math.random()*6.28
-}));
+const startScreen=document.getElementById("startScreen");
+const startButton=document.getElementById("startButton");
+const music=document.getElementById("music");
 
-function heart(t){
- return {
-  x:16*Math.pow(Math.sin(t),3),
-  y:13*Math.cos(t)-5*Math.cos(2*t)
-    -2*Math.cos(3*t)-Math.cos(4*t)
- };
+let W,H,cx,cy,scale;
+let started=false;
+let startTime=null;
+
+function resize(){
+  const dpr=window.devicePixelRatio||1;
+  W=window.innerWidth;
+  H=window.innerHeight;
+
+  canvas.width=W*dpr;
+  canvas.height=H*dpr;
+
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+
+  cx=W/2;
+  cy=H/2+35;
+  scale=Math.min(W/42,H/34);
 }
 
-function point(t){
- const p=heart(t);
- return {x:400+p.x*11,y:275-p.y*11};
+window.addEventListener("resize",resize);
+resize();
+
+function smooth(a,b,t){
+  return Math.max(0,Math.min(1,(t-a)/(b-a)));
 }
 
-function drawHeart(){
- const steps=Math.floor(900*progress);
- if(steps<2)return;
- ctx.beginPath();
- for(let i=0;i<=steps;i++){
-  const p=point(i/900*Math.PI*2);
-  if(i===0)ctx.moveTo(p.x,p.y);
-  else ctx.lineTo(p.x,p.y);
- }
- ctx.strokeStyle="#ff3157";
- ctx.lineWidth=2.5;
- ctx.shadowColor="#ff3157";
- ctx.shadowBlur=25;
- ctx.stroke();
- ctx.shadowBlur=0;
+function ease(v){
+  return v*v*(3-2*v);
 }
 
-function animate(time){
- ctx.clearRect(0,0,800,550);
+function fadeIn(a,b,t){
+  return ease(smooth(a,b,t));
+}
 
- // Bewegtes Vektorfeld
- for(const p of particles){
-  const dx=400-p.x,dy=275-p.y;
-  const d=Math.hypot(dx,dy)+0.01;
-  const a=Math.atan2(dy,dx);
+function fadeOut(a,b,t){
+  return 1-ease(smooth(a,b,t));
+}
 
-  const vx=dx/d*0.15-Math.sin(a)*0.8;
-  const vy=dy/d*0.15+Math.cos(a)*0.8;
+function screen(x,y){
+  return {
+    x:cx+x*scale,
+    y:cy-y*scale
+  };
+}
 
-  p.vx+=(vx-p.vx)*0.012;
-  p.vy+=(vy-p.vy)*0.012;
-  p.x+=p.vx;
-  p.y+=p.vy;
+// Graph-Koordinaten
+function graphPoint(x){
+  const maxX=50;
+  const left=W*.12;
+  const right=W*.91;
+  const bottom=H*.84;
+  const top=H*.17;
 
-  if(p.x<0||p.x>800||p.y<0||p.y>550){
-   p.x=Math.random()*800;
-   p.y=Math.random()*550;
-   p.vx=0;p.vy=0;
+  const normalizedX=x/maxX;
+  const normalizedY=
+    (Math.exp(.16*x)-1)/(Math.exp(.16*maxX)-1);
+
+  return {
+    x:left+normalizedX*(right-left),
+    y:bottom-normalizedY*(bottom-top)
+  };
+}
+
+function glow(color,blur){
+  ctx.shadowColor=color;
+  ctx.shadowBlur=blur;
+}
+
+function text(str,x,y,size=13,color="#ff829a",alpha=1){
+  ctx.save();
+  ctx.globalAlpha=alpha;
+  ctx.font=`${size}px Arial`;
+  ctx.fillStyle=color;
+  glow(color,9);
+  ctx.fillText(str,x,y);
+  ctx.restore();
+}
+
+function arrow(p1,p2,color="#ff315c",alpha=1){
+  const angle=Math.atan2(p2.y-p1.y,p2.x-p1.x);
+  const len=9;
+
+  ctx.save();
+  ctx.globalAlpha=alpha;
+  ctx.strokeStyle=color;
+  ctx.lineWidth=1.8;
+  glow(color,10);
+
+  ctx.beginPath();
+  ctx.moveTo(p2.x,p2.y);
+
+  ctx.lineTo(
+    p2.x-len*Math.cos(angle-.45),
+    p2.y-len*Math.sin(angle-.45)
+  );
+
+  ctx.moveTo(p2.x,p2.y);
+
+  ctx.lineTo(
+    p2.x-len*Math.cos(angle+.45),
+    p2.y-len*Math.sin(angle+.45)
+  );
+
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawGrid(alpha){
+  ctx.save();
+  ctx.globalAlpha=alpha;
+  ctx.strokeStyle="#252a35";
+  ctx.lineWidth=1;
+
+  const step=scale*2;
+
+  for(let x=cx%step;x<W;x+=step){
+    ctx.beginPath();
+    ctx.moveTo(x,0);
+    ctx.lineTo(x,H);
+    ctx.stroke();
   }
 
-  const alpha=.3+.5*(.5+.5*Math.sin(time*.002+p.phase));
-  ctx.fillStyle=`rgba(255,85,120,${alpha})`;
-  ctx.beginPath();
-  ctx.arc(p.x,p.y,p.size,0,Math.PI*2);
-  ctx.fill();
- }
+  for(let y=cy%step;y<H;y+=step){
+    ctx.beginPath();
+    ctx.moveTo(0,y);
+    ctx.lineTo(W,y);
+    ctx.stroke();
+  }
 
- if(started)progress=Math.min(1,progress+.006);
-
- // Herz zeichnen
- const pulse=1+Math.sin(time*.002)*.018;
- ctx.save();
- ctx.translate(400,275);
- ctx.scale(pulse,pulse);
- ctx.translate(-400,-275);
- drawHeart();
- ctx.restore();
-
- if(started&&progress>=1){
-  message.classList.add("show");
- }
-
- requestAnimationFrame(animate);
+  ctx.restore();
 }
 
-button.addEventListener("click",()=>{
- if(started){
-  progress=0;
-  message.classList.remove("show");
- }
- started=true;
- button.textContent="Noch einmal ansehen";
+function drawAxes(alpha){
+  ctx.save();
+  ctx.globalAlpha=alpha;
+  ctx.strokeStyle="#687080";
+  ctx.lineWidth=1.2;
+
+  ctx.beginPath();
+  ctx.moveTo(20,cy);
+  ctx.lineTo(W-20,cy);
+  ctx.moveTo(cx,H-20);
+  ctx.lineTo(cx,70);
+  ctx.stroke();
+
+  text("0",cx-13,cy+17,11,"#aab2c0",alpha);
+  text("x",W-28,cy-8,12,"#aab2c0",alpha);
+  text("y",cx+9,82,12,"#aab2c0",alpha);
+
+  ctx.restore();
+}
+
+// Vektorfeld
+// F(x,y)=(-0.12x-0.45y, -0.12y+0.45x)
+function drawVectorField(time,alpha){
+  ctx.save();
+  ctx.globalAlpha=alpha;
+
+  const spacing=4;
+
+  for(let x=-20;x<=20;x+=spacing){
+    for(let y=-14;y<=14;y+=spacing){
+
+      const vx=-.12*x-.45*y;
+      const vy=-.12*y+.45*x;
+      const len=Math.sqrt(vx*vx+vy*vy);
+
+      if(len<.1)continue;
+
+      const dx=vx/len;
+      const dy=-vy/len;
+
+      const p=screen(x,y);
+      const length=scale*.65;
+
+      const q={
+        x:p.x+dx*length,
+        y:p.y+dy*length
+      };
+
+      ctx.strokeStyle="#46546b";
+      ctx.lineWidth=1;
+
+      ctx.beginPath();
+      ctx.moveTo(p.x,p.y);
+      ctx.lineTo(q.x,q.y);
+      ctx.stroke();
+
+      const angle=Math.atan2(q.y-p.y,q.x-p.x);
+      const head=3.5;
+
+      ctx.beginPath();
+      ctx.moveTo(q.x,q.y);
+
+      ctx.lineTo(
+        q.x-head*Math.cos(angle-.5),
+        q.y-head*Math.sin(angle-.5)
+      );
+
+      ctx.moveTo(q.x,q.y);
+
+      ctx.lineTo(
+        q.x-head*Math.cos(angle+.5),
+        q.y-head*Math.sin(angle+.5)
+      );
+
+      ctx.stroke();
+    }
+  }
+
+  text(
+    "F(x,y) = (−0.12x − 0.45y, −0.12y + 0.45x)",
+    18,H-22,11,"#77869e",alpha
+  );
+
+  ctx.restore();
+}
+
+// Einzelne parametrisierte Linien
+function drawSegment(fn,amount,color="#ff315c",alpha=1){
+  const steps=100;
+  const n=Math.floor(steps*amount);
+
+  if(n<1)return;
+
+  ctx.save();
+  ctx.globalAlpha=alpha;
+  ctx.strokeStyle=color;
+  ctx.lineWidth=3;
+  ctx.lineCap="round";
+  glow(color,15);
+
+  ctx.beginPath();
+
+  for(let i=0;i<=n;i++){
+    const p=screen(...fn(i/steps));
+
+    if(i===0)ctx.moveTo(p.x,p.y);
+    else ctx.lineTo(p.x,p.y);
+  }
+
+  ctx.stroke();
+
+  if(amount>.15){
+    const p1=screen(...fn(Math.max(0,(n-5)/steps)));
+    const p2=screen(...fn(n/steps));
+
+    arrow(p1,p2,color,alpha);
+  }
+
+  ctx.restore();
+}
+
+// A
+const A=[
+  {
+    fn:t=>[-7+7*t,-12+24*t],
+    label:"A₁: x=−7+7t, y=−12+24t",
+    pos:[-13,1]
+  },
+  {
+    fn:t=>[7*t,12-24*t],
+    label:"A₂: x=7t, y=12−24t",
+    pos:[2,1]
+  },
+  {
+    fn:t=>[-3+6*t,0],
+    label:"A₃: y=0",
+    pos:[-2,-2]
+  }
+];
+
+// R
+const R=[
+  {
+    fn:t=>[-7,-12+24*t],
+    label:"R₁: x=−7, y=−12+24t",
+    pos:[-13,-8]
+  },
+  {
+    fn:t=>[-7+7*Math.sin(Math.PI*t),5+7*Math.cos(Math.PI*t)],
+    label:"R₂: x=−7+7sin(πt), y=5+7cos(πt)",
+    pos:[-5,14]
+  },
+  {
+    fn:t=>[-7+15*t,-2-10*t],
+    label:"R₃: x=−7+15t, y=−2−10t",
+    pos:[3,-8]
+  }
+];
+
+function drawLetter(segments,offset,amount,alpha){
+  ctx.save();
+  ctx.translate(offset*scale,0);
+
+  const total=segments.length;
+
+  segments.forEach((s,i)=>{
+    const progress=Math.max(0,Math.min(1,amount*total-i));
+
+    drawSegment(s.fn,ease(progress),"#ff315c",alpha);
+
+    if(progress>.98){
+      const p=screen(...s.pos);
+      text(s.label,p.x,p.y,10,"#ff9aad",alpha);
+    }
+  });
+
+  ctx.restore();
+}
+
+// Großes Herz
+function heart(t){
+  return [
+    16*Math.pow(Math.sin(t),3)/1.75,
+    (13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t))/1.75
+  ];
+}
+
+function drawHeart(amount,alpha){
+  const steps=600;
+  const n=Math.floor(steps*amount);
+
+  if(n<2)return;
+
+  ctx.save();
+  ctx.globalAlpha=alpha;
+  ctx.strokeStyle="#ff1744";
+  ctx.lineWidth=3.2;
+  ctx.lineCap="round";
+  glow("#ff1744",22);
+
+  ctx.beginPath();
+
+  for(let i=0;i<=n;i++){
+    const p=screen(...heart(i/steps*Math.PI*2));
+
+    if(i===0)ctx.moveTo(p.x,p.y);
+    else ctx.lineTo(p.x,p.y);
+  }
+
+  ctx.stroke();
+
+  if(amount>.04){
+    const p1=screen(...heart(Math.max(0,(n-8)/steps*Math.PI*2)));
+    const p2=screen(...heart(n/steps*Math.PI*2));
+
+    arrow(p1,p2,"#ff315c",alpha);
+  }
+
+  ctx.restore();
+
+  if(amount>.15){
+    text("x(t) = 16 sin³(t)",cx+scale*10,cy-scale*13,12,"#ff9aad",alpha);
+    text("y(t) = 13cos(t) − 5cos(2t)",cx+scale*10,cy-scale*11,12,"#ff9aad",alpha);
+    text("− 2cos(3t) − cos(4t)",cx+scale*10,cy-scale*9.5,12,"#ff9aad",alpha);
+  }
+}
+
+// Hintergrundpartikel
+const particles=Array.from({length:65},()=>({
+  x:Math.random()*W,
+  y:Math.random()*H,
+  r:Math.random()*1.7+.3,
+  speed:Math.random()*.35+.08
+}));
+
+function drawParticles(time,alpha){
+  ctx.save();
+  ctx.globalAlpha=alpha;
+
+  for(const p of particles){
+    const y=(p.y+time*p.speed*12)%H;
+
+    ctx.fillStyle="#ff526f";
+    ctx.beginPath();
+    ctx.arc(p.x,y,p.r,0,Math.PI*2);
+    ctx.fill();
+  }
+
+  ctx.restore();
+}
+
+// Exponentialfunktion: f(0)=0
+function exponential(x){
+  return .055*(Math.exp(.16*x)-1);
+}
+
+const years=[
+  {x:10,label:"JAHR 1"},
+  {x:20,label:"JAHR 2"},
+  {x:30,label:"JAHR 3"},
+  {x:40,label:"JAHR 4"}
+];
+
+function drawFutureGraph(progress,alpha){
+  const maxX=50;
+  const currentX=maxX*progress;
+  const steps=700;
+  const n=Math.floor(steps*progress);
+
+  if(n<1)return;
+
+  ctx.save();
+  ctx.globalAlpha=alpha;
+
+  const origin=graphPoint(0);
+  const end=graphPoint(maxX);
+
+  // Koordinatenachsen
+  ctx.strokeStyle="#687080";
+  ctx.lineWidth=1.3;
+
+  ctx.beginPath();
+  ctx.moveTo(origin.x,origin.y);
+  ctx.lineTo(W*.94,origin.y);
+
+  ctx.moveTo(origin.x,H*.92);
+  ctx.lineTo(origin.x,end.y-12);
+  ctx.stroke();
+
+  text("0",origin.x-13,origin.y+17,11,"#aab2c0",alpha);
+  text("x",W*.94-5,origin.y-10,12,"#aab2c0",alpha);
+  text("y",origin.x+9,end.y+5,12,"#aab2c0",alpha);
+
+  // Exponentialkurve
+  ctx.strokeStyle="#ff315c";
+  ctx.lineWidth=3.2;
+  ctx.lineCap="round";
+  glow("#ff1744",20);
+
+  ctx.beginPath();
+
+  for(let i=0;i<=n;i++){
+    const x=maxX*i/steps;
+    const p=graphPoint(x);
+
+    if(i===0)ctx.moveTo(p.x,p.y);
+    else ctx.lineTo(p.x,p.y);
+  }
+
+  ctx.stroke();
+
+  // Beweglicher Punkt
+  const p=graphPoint(currentX);
+
+  ctx.fillStyle="#fff";
+  glow("#ff1744",22);
+  ctx.beginPath();
+  ctx.arc(p.x,p.y,5,0,Math.PI*2);
+  ctx.fill();
+
+  if(progress>.02){
+    const before=graphPoint(Math.max(0,currentX-.5));
+    arrow(before,p,"#ff315c",alpha);
+  }
+
+  // Jahresmarkierungen
+  years.forEach(year=>{
+    if(currentX>=year.x){
+      const q=graphPoint(year.x);
+
+      ctx.strokeStyle="#ff829a";
+      ctx.lineWidth=1;
+
+      ctx.beginPath();
+      ctx.moveTo(q.x,q.y);
+      ctx.lineTo(q.x,q.y-34);
+      ctx.stroke();
+
+      text(year.label,q.x-25,q.y-43,12,"#ff9aad",alpha);
+
+      ctx.beginPath();
+      ctx.arc(q.x,q.y,4,0,Math.PI*2);
+      ctx.fillStyle="#fff";
+      ctx.fill();
+    }
+  });
+
+  // Formeln
+  text(
+    "f(x) = 0.055 · (e⁰·¹⁶ˣ − 1)",
+    18,H-55,13,"#ff9aad",alpha
+  );
+
+  text(
+    "f(0) = 0",
+    origin.x+10,origin.y+22,12,"#ff9aad",alpha
+  );
+
+  text(
+    "f'(x) = 0.0088 · e⁰·¹⁶ˣ",
+    18,H-34,11,"#ff9aad",alpha
+  );
+
+  // Endzustand
+  if(progress>=.99){
+    text("∞",end.x-5,end.y-18,34,"#ff315c",alpha);
+    text("lim f(x) = ∞",end.x-125,end.y+28,12,"#ff9aad",alpha);
+    text("x → ∞",end.x-125,end.y+45,11,"#ff9aad",alpha);
+  }
+
+  ctx.restore();
+}
+
+// Startknopf: Animation und Musik beginnen gemeinsam.
+startButton.addEventListener("click",()=>{
+  if(started)return;
+
+  started=true;
+  startTime=performance.now();
+
+  startScreen.classList.add("hidden");
+
+  music.volume=.55;
+
+  // Musikdatei ist optional. Animation läuft auch ohne sie.
+  music.play().catch(()=>{
+    console.warn("Musik konnte nicht gestartet werden. Prüfe musik.mp3.");
+  });
 });
 
-requestAnimationFrame(animate);
+// Gesamte Animation
+function frame(now){
+  const t=started?(now-startTime)/1000:0;
+
+  ctx.clearRect(0,0,W,H);
+
+  // Hintergrund und Vektorfeld
+  drawGrid(.48);
+  drawAxes(.55);
+  drawVectorField(t,.48);
+  drawParticles(t,.32);
+
+  if(started){
+
+    // PHASE 1: Buchstaben erscheinen und verschwinden
+    const lettersIn=fadeIn(1,5,t);
+    const lettersOut=fadeOut(15,20,t);
+    const lettersAlpha=lettersIn*lettersOut;
+
+    if(t<20){
+      drawLetter(A,-11,ease(smooth(1,7,t)),lettersAlpha);
+      drawLetter(R,11,ease(smooth(5,11,t)),lettersAlpha);
+    }
+
+    // PHASE 2: Herz
+    const heartIn=fadeIn(21,25,t);
+    const heartOut=fadeOut(36,41,t);
+    const heartAlpha=heartIn*heartOut;
+
+    if(t>=21&&t<41){
+      drawHeart(ease(smooth(21,35,t)),heartAlpha);
+    }
+
+    // PHASE 3: Exponentialfunktion
+    const graphIn=fadeIn(42,45,t);
+
+    if(t>=42){
+      const graphProgress=Math.pow(smooth(44,72,t),1.65);
+      drawFutureGraph(graphProgress,graphIn);
+    }
+  }
+
+  requestAnimationFrame(frame);
+}
+
+requestAnimationFrame(frame);
 </script>
+
 </body>
 </html>
