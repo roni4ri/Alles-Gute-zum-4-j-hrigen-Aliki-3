@@ -1,0 +1,162 @@
+
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Für Aliki ❤️</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;min-height:100vh;overflow:hidden;
+ background:#080609;color:white;
+ font-family:Arial,sans-serif;
+ display:flex;align-items:center;justify-content:center;
+ text-align:center;
+ background-image:
+ linear-gradient(#ffffff09 1px,transparent 1px),
+ linear-gradient(90deg,#ffffff09 1px,transparent 1px);
+ background-size:40px 40px;
+}
+main{width:100%;padding:20px;max-width:850px}
+.small{
+ color:#ff7890;font:11px monospace;
+ letter-spacing:4px;text-transform:uppercase
+}
+h1{font-size:clamp(35px,7vw,60px);margin:18px 0 10px}
+p{color:#b9aab0}
+canvas{width:100%;max-width:680px;height:auto}
+button{
+ background:#ff31571c;color:white;
+ border:1px solid #ff3157;border-radius:30px;
+ padding:14px 28px;font-size:15px;cursor:pointer
+}
+#message{
+ opacity:0;transition:opacity 2s;
+ font-size:clamp(17px,3vw,23px);
+ color:#ffdce3;margin-top:22px
+}
+#message.show{opacity:1}
+.formula{font:11px monospace;color:#887780;margin-top:20px}
+</style>
+</head>
+<body>
+<main>
+<div class="small">Eine kleine mathematische Studie</div>
+<h1>Für Aliki<span style="color:#ff3157">.</span></h1>
+<p>Manche Dinge lassen sich nicht berechnen.<br>Dieses hier versucht es trotzdem.</p>
+<canvas id="canvas" width="800" height="550"></canvas>
+<br>
+<button id="button">Die Bewegung beginnen</button>
+<div id="message">
+Von allen Punkten im Universum finde ich immer wieder zu dir. ❤️
+</div>
+<div class="formula">
+x(t) = 16 sin³(t) · y(t) = 13 cos(t) − 5 cos(2t) − 2 cos(3t) − cos(4t)
+</div>
+</main>
+
+<script>
+const canvas=document.getElementById("canvas");
+const ctx=canvas.getContext("2d");
+const button=document.getElementById("button");
+const message=document.getElementById("message");
+
+let started=false,progress=0;
+const particles=Array.from({length:220},()=>({
+ x:Math.random()*800,y:Math.random()*550,
+ vx:0,vy:0,size:Math.random()*2+0.4,
+ phase:Math.random()*6.28
+}));
+
+function heart(t){
+ return {
+  x:16*Math.pow(Math.sin(t),3),
+  y:13*Math.cos(t)-5*Math.cos(2*t)
+    -2*Math.cos(3*t)-Math.cos(4*t)
+ };
+}
+
+function point(t){
+ const p=heart(t);
+ return {x:400+p.x*11,y:275-p.y*11};
+}
+
+function drawHeart(){
+ const steps=Math.floor(900*progress);
+ if(steps<2)return;
+ ctx.beginPath();
+ for(let i=0;i<=steps;i++){
+  const p=point(i/900*Math.PI*2);
+  if(i===0)ctx.moveTo(p.x,p.y);
+  else ctx.lineTo(p.x,p.y);
+ }
+ ctx.strokeStyle="#ff3157";
+ ctx.lineWidth=2.5;
+ ctx.shadowColor="#ff3157";
+ ctx.shadowBlur=25;
+ ctx.stroke();
+ ctx.shadowBlur=0;
+}
+
+function animate(time){
+ ctx.clearRect(0,0,800,550);
+
+ // Bewegtes Vektorfeld
+ for(const p of particles){
+  const dx=400-p.x,dy=275-p.y;
+  const d=Math.hypot(dx,dy)+0.01;
+  const a=Math.atan2(dy,dx);
+
+  const vx=dx/d*0.15-Math.sin(a)*0.8;
+  const vy=dy/d*0.15+Math.cos(a)*0.8;
+
+  p.vx+=(vx-p.vx)*0.012;
+  p.vy+=(vy-p.vy)*0.012;
+  p.x+=p.vx;
+  p.y+=p.vy;
+
+  if(p.x<0||p.x>800||p.y<0||p.y>550){
+   p.x=Math.random()*800;
+   p.y=Math.random()*550;
+   p.vx=0;p.vy=0;
+  }
+
+  const alpha=.3+.5*(.5+.5*Math.sin(time*.002+p.phase));
+  ctx.fillStyle=`rgba(255,85,120,${alpha})`;
+  ctx.beginPath();
+  ctx.arc(p.x,p.y,p.size,0,Math.PI*2);
+  ctx.fill();
+ }
+
+ if(started)progress=Math.min(1,progress+.006);
+
+ // Herz zeichnen
+ const pulse=1+Math.sin(time*.002)*.018;
+ ctx.save();
+ ctx.translate(400,275);
+ ctx.scale(pulse,pulse);
+ ctx.translate(-400,-275);
+ drawHeart();
+ ctx.restore();
+
+ if(started&&progress>=1){
+  message.classList.add("show");
+ }
+
+ requestAnimationFrame(animate);
+}
+
+button.addEventListener("click",()=>{
+ if(started){
+  progress=0;
+  message.classList.remove("show");
+ }
+ started=true;
+ button.textContent="Noch einmal ansehen";
+});
+
+requestAnimationFrame(animate);
+</script>
+</body>
+</html>
