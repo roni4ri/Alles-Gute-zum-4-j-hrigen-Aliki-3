@@ -5,102 +5,52 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Für Aliki – 4 Jahre</title>
-
 <style>
 *{box-sizing:border-box}
-
 body{
-  margin:0;
-  background:#050609;
-  color:#fff;
-  font-family:Arial,Helvetica,sans-serif;
-  overflow:hidden;
+  margin:0;background:#050609;color:#fff;
+  font-family:Arial,Helvetica,sans-serif;overflow:hidden;
 }
-
-canvas{
-  display:block;
-  width:100vw;
-  height:100vh;
-}
-
+canvas{display:block;width:100vw;height:100vh}
 #heading{
-  position:fixed;
-  top:20px;
-  width:100%;
-  text-align:center;
-  pointer-events:none;
-  letter-spacing:2px;
-  text-shadow:0 0 15px #ff1744;
-  z-index:2;
+  position:fixed;top:20px;width:100%;text-align:center;
+  pointer-events:none;letter-spacing:2px;
+  text-shadow:0 0 15px #ff1744;z-index:2;
 }
-
 #heading h1{
-  font-size:clamp(20px,4vw,32px);
-  margin:0 0 8px;
-  color:#ff315c;
+  font-size:clamp(20px,4vw,32px);margin:0 0 8px;color:#ff315c;
 }
-
 #heading p{
-  margin:5px 0;
-  color:#ddd;
-  font-size:clamp(12px,2vw,16px);
+  margin:5px 0;color:#ddd;font-size:clamp(12px,2vw,16px);
 }
-
 #startScreen{
-  position:fixed;
-  inset:0;
-  z-index:10;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  flex-direction:column;
-  background:rgba(5,6,9,.78);
-  backdrop-filter:blur(5px);
+  position:fixed;inset:0;z-index:10;display:flex;
+  align-items:center;justify-content:center;flex-direction:column;
+  background:rgba(5,6,9,.78);backdrop-filter:blur(5px);
   transition:opacity 1s ease;
 }
-
-#startScreen.hidden{
-  opacity:0;
-  pointer-events:none;
-}
-
+#startScreen.hidden{opacity:0;pointer-events:none}
 #startButton{
-  padding:18px 48px;
-  border:2px solid #ff315c;
-  border-radius:50px;
-  background:rgba(255,23,68,.08);
-  color:#ff5275;
-  font-size:20px;
-  font-weight:bold;
-  letter-spacing:4px;
-  cursor:pointer;
-  box-shadow:0 0 18px #ff1744, inset 0 0 15px #ff1744;
-  transition:.3s;
-  animation:pulse 2s infinite;
+  padding:18px 48px;border:2px solid #ff315c;border-radius:50px;
+  background:rgba(255,23,68,.08);color:#ff5275;font-size:20px;
+  font-weight:bold;letter-spacing:4px;cursor:pointer;
+  box-shadow:0 0 18px #ff1744,inset 0 0 15px #ff1744;
+  transition:.3s;animation:pulse 2s infinite;
 }
-
 #startButton:hover{
-  background:#ff1744;
-  color:white;
-  box-shadow:0 0 35px #ff1744;
+  background:#ff1744;color:white;box-shadow:0 0 35px #ff1744;
   transform:scale(1.06);
 }
-
 #startCaption{
-  margin-top:22px;
-  color:#aaa;
-  font-size:13px;
-  letter-spacing:2px;
-  text-align:center;
+  margin-top:22px;color:#aaa;font-size:13px;
+  letter-spacing:2px;text-align:center;
 }
-
 @keyframes pulse{
   0%,100%{box-shadow:0 0 12px #ff1744,inset 0 0 10px #ff1744}
   50%{box-shadow:0 0 30px #ff1744,inset 0 0 20px #ff1744}
 }
 </style>
 </head>
-
 <body>
 
 <div id="heading">
@@ -111,22 +61,19 @@ canvas{
 
 <div id="startScreen">
   <button id="startButton">START</button>
-  <div id="startCaption">
-    Eine kleine Überraschung für dich ❤️
-  </div>
+  <div id="startCaption">Eine kleine Überraschung für dich ❤️</div>
 </div>
 
 <audio id="music" src="Lightning_Traveler_-_Clouds.mp3" preload="auto" loop></audio>
-
 <canvas id="canvas"></canvas>
 
 <script>
 const canvas=document.getElementById("canvas");
 const ctx=canvas.getContext("2d");
-
 const startScreen=document.getElementById("startScreen");
 const startButton=document.getElementById("startButton");
 const music=document.getElementById("music");
+const heading=document.getElementById("heading");
 
 let W,H,cx,cy,scale;
 let started=false;
@@ -136,55 +83,34 @@ function resize(){
   const dpr=window.devicePixelRatio||1;
   W=window.innerWidth;
   H=window.innerHeight;
-
   canvas.width=W*dpr;
   canvas.height=H*dpr;
-
   ctx.setTransform(dpr,0,0,dpr,0,0);
-
   cx=W/2;
   cy=H/2+35;
   scale=Math.min(W/42,H/34);
 }
-
 window.addEventListener("resize",resize);
 resize();
 
 function smooth(a,b,t){
   return Math.max(0,Math.min(1,(t-a)/(b-a)));
 }
-
-function ease(v){
-  return v*v*(3-2*v);
-}
-
-function fadeIn(a,b,t){
-  return ease(smooth(a,b,t));
-}
-
-function fadeOut(a,b,t){
-  return 1-ease(smooth(a,b,t));
-}
+function ease(v){return v*v*(3-2*v)}
+function fadeIn(a,b,t){return ease(smooth(a,b,t))}
 
 function screen(x,y){
-  return {
-    x:cx+x*scale,
-    y:cy-y*scale
-  };
+  return {x:cx+x*scale,y:cy-y*scale};
 }
 
-// Graph-Koordinaten
 function graphPoint(x){
   const maxX=50;
   const left=W*.12;
   const right=W*.91;
   const bottom=H*.84;
   const top=H*.17;
-
   const normalizedX=x/maxX;
-  const normalizedY=
-    (Math.exp(.16*x)-1)/(Math.exp(.16*maxX)-1);
-
+  const normalizedY=(Math.exp(.16*x)-1)/(Math.exp(.16*maxX)-1);
   return {
     x:left+normalizedX*(right-left),
     y:bottom-normalizedY*(bottom-top)
@@ -209,54 +135,55 @@ function text(str,x,y,size=13,color="#ff829a",alpha=1){
 function arrow(p1,p2,color="#ff315c",alpha=1){
   const angle=Math.atan2(p2.y-p1.y,p2.x-p1.x);
   const len=9;
-
   ctx.save();
   ctx.globalAlpha=alpha;
   ctx.strokeStyle=color;
   ctx.lineWidth=1.8;
   glow(color,10);
-
   ctx.beginPath();
   ctx.moveTo(p2.x,p2.y);
-
-  ctx.lineTo(
-    p2.x-len*Math.cos(angle-.45),
-    p2.y-len*Math.sin(angle-.45)
-  );
-
+  ctx.lineTo(p2.x-len*Math.cos(angle-.45),p2.y-len*Math.sin(angle-.45));
   ctx.moveTo(p2.x,p2.y);
-
-  ctx.lineTo(
-    p2.x-len*Math.cos(angle+.45),
-    p2.y-len*Math.sin(angle+.45)
-  );
-
+  ctx.lineTo(p2.x-len*Math.cos(angle+.45),p2.y-len*Math.sin(angle+.45));
   ctx.stroke();
   ctx.restore();
+}
+
+// --------------------------------------------------
+// HINTERGRUND
+// --------------------------------------------------
+
+function drawBackground(time){
+  const gradient=ctx.createRadialGradient(cx,cy,10,cx,cy,Math.max(W,H)*.75);
+  gradient.addColorStop(0,"rgba(100,12,35,.17)");
+  gradient.addColorStop(.55,"rgba(35,12,30,.09)");
+  gradient.addColorStop(1,"rgba(5,6,9,0)");
+  ctx.fillStyle=gradient;
+  ctx.fillRect(0,0,W,H);
+
+  const glowX=cx+Math.sin(time*.12)*W*.18;
+  const glowY=cy+Math.cos(time*.15)*H*.12;
+  const light=ctx.createRadialGradient(
+    glowX,glowY,0,glowX,glowY,Math.min(W,H)*.4
+  );
+  light.addColorStop(0,"rgba(255,35,85,.045)");
+  light.addColorStop(1,"rgba(255,35,85,0)");
+  ctx.fillStyle=light;
+  ctx.fillRect(0,0,W,H);
 }
 
 function drawGrid(alpha){
   ctx.save();
   ctx.globalAlpha=alpha;
-  ctx.strokeStyle="#252a35";
+  ctx.strokeStyle="#303747";
   ctx.lineWidth=1;
-
   const step=scale*2;
-
   for(let x=cx%step;x<W;x+=step){
-    ctx.beginPath();
-    ctx.moveTo(x,0);
-    ctx.lineTo(x,H);
-    ctx.stroke();
+    ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();
   }
-
   for(let y=cy%step;y<H;y+=step){
-    ctx.beginPath();
-    ctx.moveTo(0,y);
-    ctx.lineTo(W,y);
-    ctx.stroke();
+    ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();
   }
-
   ctx.restore();
 }
 
@@ -265,181 +192,125 @@ function drawAxes(alpha){
   ctx.globalAlpha=alpha;
   ctx.strokeStyle="#687080";
   ctx.lineWidth=1.2;
-
   ctx.beginPath();
-  ctx.moveTo(20,cy);
-  ctx.lineTo(W-20,cy);
-  ctx.moveTo(cx,H-20);
-  ctx.lineTo(cx,70);
+  ctx.moveTo(20,cy);ctx.lineTo(W-20,cy);
+  ctx.moveTo(cx,H-20);ctx.lineTo(cx,70);
   ctx.stroke();
-
   text("0",cx-13,cy+17,11,"#aab2c0",alpha);
   text("x",W-28,cy-8,12,"#aab2c0",alpha);
   text("y",cx+9,82,12,"#aab2c0",alpha);
-
   ctx.restore();
 }
 
-// Vektorfeld
-// F(x,y)=(-0.12x-0.45y, -0.12y+0.45x)
+// --------------------------------------------------
+// VEKTORFELD
+// --------------------------------------------------
+
 function drawVectorField(time,alpha){
   ctx.save();
   ctx.globalAlpha=alpha;
-
-  const spacing=4;
-
-  for(let x=-20;x<=20;x+=spacing){
-    for(let y=-14;y<=14;y+=spacing){
-
+  for(let x=-20;x<=20;x+=4){
+    for(let y=-14;y<=14;y+=4){
       const vx=-.12*x-.45*y;
       const vy=-.12*y+.45*x;
       const len=Math.sqrt(vx*vx+vy*vy);
-
       if(len<.1)continue;
-
       const dx=vx/len;
       const dy=-vy/len;
-
       const p=screen(x,y);
-      const length=scale*.65;
-
-      const q={
-        x:p.x+dx*length,
-        y:p.y+dy*length
-      };
-
+      const q={x:p.x+dx*scale*.65,y:p.y+dy*scale*.65};
       ctx.strokeStyle="#46546b";
       ctx.lineWidth=1;
-
-      ctx.beginPath();
-      ctx.moveTo(p.x,p.y);
-      ctx.lineTo(q.x,q.y);
-      ctx.stroke();
-
+      ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);ctx.stroke();
       const angle=Math.atan2(q.y-p.y,q.x-p.x);
       const head=3.5;
-
       ctx.beginPath();
       ctx.moveTo(q.x,q.y);
-
-      ctx.lineTo(
-        q.x-head*Math.cos(angle-.5),
-        q.y-head*Math.sin(angle-.5)
-      );
-
+      ctx.lineTo(q.x-head*Math.cos(angle-.5),q.y-head*Math.sin(angle-.5));
       ctx.moveTo(q.x,q.y);
-
-      ctx.lineTo(
-        q.x-head*Math.cos(angle+.5),
-        q.y-head*Math.sin(angle+.5)
-      );
-
+      ctx.lineTo(q.x-head*Math.cos(angle+.5),q.y-head*Math.sin(angle+.5));
       ctx.stroke();
     }
   }
-
-  text(
-    "F(x,y) = (−0.12x − 0.45y, −0.12y + 0.45x)",
-    18,H-22,11,"#77869e",alpha
-  );
-
+  text("F(x,y) = (−0.12x − 0.45y, −0.12y + 0.45x)",
+    18,H-22,11,"#77869e",alpha);
   ctx.restore();
 }
 
-// Einzelne parametrisierte Linien
+// --------------------------------------------------
+// A UND R
+// --------------------------------------------------
+
 function drawSegment(fn,amount,color="#ff315c",alpha=1){
   const steps=100;
   const n=Math.floor(steps*amount);
-
   if(n<1)return;
-
   ctx.save();
   ctx.globalAlpha=alpha;
   ctx.strokeStyle=color;
   ctx.lineWidth=3;
   ctx.lineCap="round";
   glow(color,15);
-
   ctx.beginPath();
-
   for(let i=0;i<=n;i++){
     const p=screen(...fn(i/steps));
-
     if(i===0)ctx.moveTo(p.x,p.y);
     else ctx.lineTo(p.x,p.y);
   }
-
   ctx.stroke();
-
   if(amount>.15){
     const p1=screen(...fn(Math.max(0,(n-5)/steps)));
     const p2=screen(...fn(n/steps));
-
     arrow(p1,p2,color,alpha);
   }
-
   ctx.restore();
 }
 
-// A
 const A=[
-  {
-    fn:t=>[-7+7*t,-12+24*t],
-    label:"A₁: x=−7+7t, y=−12+24t",
-    pos:[-13,1]
-  },
-  {
-    fn:t=>[7*t,12-24*t],
-    label:"A₂: x=7t, y=12−24t",
-    pos:[2,1]
-  },
-  {
-    fn:t=>[-3+6*t,0],
-    label:"A₃: y=0",
-    pos:[-2,-2]
-  }
+  {fn:t=>[-7+7*t,-12+24*t],label:"A₁: x=−7+7t, y=−12+24t",pos:[-13,1]},
+  {fn:t=>[7*t,12-24*t],label:"A₂: x=7t, y=12−24t",pos:[2,1]},
+  {fn:t=>[-3+6*t,0],label:"A₃: y=0",pos:[-2,-2]}
 ];
 
-// R
 const R=[
-  {
-    fn:t=>[-7,-12+24*t],
-    label:"R₁: x=−7, y=−12+24t",
-    pos:[-13,-8]
-  },
-  {
-    fn:t=>[-7+7*Math.sin(Math.PI*t),5+7*Math.cos(Math.PI*t)],
-    label:"R₂: x=−7+7sin(πt), y=5+7cos(πt)",
-    pos:[-5,14]
-  },
-  {
-    fn:t=>[-7+15*t,-2-10*t],
-    label:"R₃: x=−7+15t, y=−2−10t",
-    pos:[3,-8]
-  }
+  {fn:t=>[-7,-12+24*t],label:"R₁: x=−7, y=−12+24t",pos:[-13,-8]},
+  {fn:t=>[-7+7*Math.sin(Math.PI*t),5+7*Math.cos(Math.PI*t)],label:"R₂: x=−7+7sin(πt), y=5+7cos(πt)",pos:[-5,14]},
+  {fn:t=>[-7+15*t,-2-10*t],label:"R₃: x=−7+15t, y=−2−10t",pos:[3,-8]}
 ];
 
-function drawLetter(segments,offset,amount,alpha){
+function drawLetter(segments,offset,amount,lineAlpha=1,formulaAlpha=1){
   ctx.save();
   ctx.translate(offset*scale,0);
-
-  const total=segments.length;
-
   segments.forEach((s,i)=>{
-    const progress=Math.max(0,Math.min(1,amount*total-i));
-
-    drawSegment(s.fn,ease(progress),"#ff315c",alpha);
-
-    if(progress>.98){
+    const progress=Math.max(0,Math.min(1,amount*segments.length-i));
+    drawSegment(s.fn,ease(progress),"#ff315c",lineAlpha);
+    if(progress>.98&&formulaAlpha>.001){
       const p=screen(...s.pos);
-      text(s.label,p.x,p.y,10,"#ff9aad",alpha);
+      text(s.label,p.x,p.y,10,"#ff9aad",formulaAlpha);
     }
   });
-
   ctx.restore();
 }
 
-// Großes Herz
+function drawInitialsAnimation(time,sceneAlpha=1){
+  const progressA=ease(smooth(1,7,time));
+  const progressR=ease(smooth(5,11,time));
+  const formulaAlpha=1-ease(smooth(15,19,time));
+  const zoom=ease(smooth(19,26,time));
+  const zoomScale=1-.57*zoom;
+  ctx.save();
+  ctx.translate(cx,cy);
+  ctx.scale(zoomScale,zoomScale);
+  ctx.translate(-cx,-cy);
+  drawLetter(A,-11,progressA,sceneAlpha,formulaAlpha*sceneAlpha);
+  drawLetter(R,11,progressR,sceneAlpha,formulaAlpha*sceneAlpha);
+  ctx.restore();
+}
+
+// --------------------------------------------------
+// HERZ
+// --------------------------------------------------
+
 function heart(t){
   return [
     16*Math.pow(Math.sin(t),3)/1.75,
@@ -447,39 +318,89 @@ function heart(t){
   ];
 }
 
-function drawHeart(amount,alpha){
-  const steps=600;
-  const n=Math.floor(steps*amount);
+function project3D(x,y,z){return screen(x+z*.28,y-z*.18)}
 
-  if(n<2)return;
+const heartPolygon=Array.from({length:300},(_,i)=>heart(i/300*Math.PI*2));
 
+function pointInsideHeart(x,y){
+  let inside=false;
+  for(let i=0,j=heartPolygon.length-1;i<heartPolygon.length;j=i++){
+    const xi=heartPolygon[i][0],yi=heartPolygon[i][1];
+    const xj=heartPolygon[j][0],yj=heartPolygon[j][1];
+    const intersect=((yi>y)!==(yj>y))&&(x<(xj-xi)*(y-yi)/(yj-yi)+xi);
+    if(intersect)inside=!inside;
+  }
+  return inside;
+}
+
+function nearestHeartPoint(x,y){
+  let best=null,bestDistance=Infinity;
+  for(let i=0;i<300;i++){
+    const p=heartPolygon[i];
+    const dx=p[0]-x,dy=p[1]-y,d=dx*dx+dy*dy;
+    if(d<bestDistance){bestDistance=d;best=p}
+  }
+  return {x:best[0],y:best[1],distance:Math.sqrt(bestDistance)};
+}
+
+function drawHeartVectorField(time,alpha){
   ctx.save();
-  ctx.globalAlpha=alpha;
-  ctx.strokeStyle="#ff1744";
-  ctx.lineWidth=3.2;
-  ctx.lineCap="round";
-  glow("#ff1744",22);
-
-  ctx.beginPath();
-
-  for(let i=0;i<=n;i++){
-    const p=screen(...heart(i/steps*Math.PI*2));
-
-    if(i===0)ctx.moveTo(p.x,p.y);
-    else ctx.lineTo(p.x,p.y);
-  }
-
-  ctx.stroke();
-
-  if(amount>.04){
-    const p1=screen(...heart(Math.max(0,(n-8)/steps*Math.PI*2)));
-    const p2=screen(...heart(n/steps*Math.PI*2));
-
-    arrow(p1,p2,"#ff315c",alpha);
-  }
-
+  const depths=[-6,-3,0,3,6];
+  depths.forEach((z,layer)=>{
+    for(let x=-15;x<=15;x+=2.8){
+      for(let y=-13;y<=13;y+=2.8){
+        if(pointInsideHeart(x,y))continue;
+        const nearest=nearestHeartPoint(x,y);
+        if(nearest.distance<.8)continue;
+        const wave=Math.sin(time*1.2+x*.3+y*.2+layer);
+        const movement=.2+wave*.12;
+        const dx=nearest.x-x,dy=nearest.y-y;
+        const length=Math.sqrt(dx*dx+dy*dy);
+        if(length<.1)continue;
+        const ux=dx/length,uy=dy/length;
+        const p1=project3D(x,y,z);
+        const p2=project3D(x+ux*(.75+movement),y+uy*(.75+movement),z*.72);
+        const depthAlpha=1-Math.abs(z)/11;
+        const color=layer===2?"#ff5478":"#9d345c";
+        const a=alpha*(.35+depthAlpha*.45);
+        ctx.globalAlpha=a;
+        ctx.strokeStyle=color;
+        ctx.lineWidth=layer===2?1.5:1.1;
+        glow(color,layer===2?8:4);
+        ctx.beginPath();ctx.moveTo(p1.x,p1.y);ctx.lineTo(p2.x,p2.y);ctx.stroke();
+        arrow(p1,p2,color,a);
+      }
+    }
+  });
   ctx.restore();
+}
 
+function drawHeart3D(amount,alpha,time){
+  if(amount<=0)return;
+  ctx.save();
+  const layers=[
+    {z:-5,color:"#70213e",width:1.5,blur:5,opacity:.35},
+    {z:-3,color:"#a52b4f",width:1.8,blur:8,opacity:.5},
+    {z:0,color:"#ff1744",width:3.2,blur:23,opacity:1},
+    {z:3,color:"#ff6686",width:1.2,blur:12,opacity:.35}
+  ];
+  layers.forEach(layer=>{
+    const steps=600,n=Math.floor(steps*amount);
+    if(n<2)return;
+    ctx.globalAlpha=alpha*layer.opacity;
+    ctx.strokeStyle=layer.color;
+    ctx.lineWidth=layer.width;
+    ctx.lineCap="round";
+    glow(layer.color,layer.blur);
+    ctx.beginPath();
+    for(let i=0;i<=n;i++){
+      const c=heart(i/steps*Math.PI*2);
+      const p=project3D(c[0],c[1],layer.z);
+      if(i===0)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y);
+    }
+    ctx.stroke();
+  });
+  ctx.restore();
   if(amount>.15){
     text("x(t) = 16 sin³(t)",cx+scale*10,cy-scale*13,12,"#ff9aad",alpha);
     text("y(t) = 13cos(t) − 5cos(2t)",cx+scale*10,cy-scale*11,12,"#ff9aad",alpha);
@@ -487,34 +408,335 @@ function drawHeart(amount,alpha){
   }
 }
 
-// Hintergrundpartikel
-const particles=Array.from({length:65},()=>({
-  x:Math.random()*W,
-  y:Math.random()*H,
+// --------------------------------------------------
+// PARTIKEL
+// --------------------------------------------------
+
+const particles=Array.from({length:85},()=>({
+  x:Math.random()*W,y:Math.random()*H,
   r:Math.random()*1.7+.3,
-  speed:Math.random()*.35+.08
+  speed:Math.random()*.35+.08,
+  phase:Math.random()*Math.PI*2
 }));
 
 function drawParticles(time,alpha){
   ctx.save();
-  ctx.globalAlpha=alpha;
-
   for(const p of particles){
     const y=(p.y+time*p.speed*12)%H;
-
-    ctx.fillStyle="#ff526f";
-    ctx.beginPath();
-    ctx.arc(p.x,y,p.r,0,Math.PI*2);
-    ctx.fill();
+    const pulse=.5+.5*Math.sin(time*.8+p.phase);
+    ctx.globalAlpha=alpha*(.5+pulse*.5);
+    ctx.fillStyle="#ff7895";
+    glow("#ff315c",7);
+    ctx.beginPath();ctx.arc(p.x,y,p.r,0,Math.PI*2);ctx.fill();
   }
+  ctx.restore();
+}
+
+// --------------------------------------------------
+// UNIVERSUM
+// --------------------------------------------------
+
+function seededRandom(seed){
+  const value=Math.sin(seed*127.1+311.7)*43758.5453;
+  return value-Math.floor(value);
+}
+
+const universeStars=Array.from({length:1100},(_,i)=>({
+  x:seededRandom(i+1)*2-1,
+  y:seededRandom(i+1500)*2-1,
+  size:.35+seededRandom(i+2900)*1.5,
+  phase:seededRandom(i+4300)*Math.PI*2,
+  brightness:.25+seededRandom(i+5700)*.75,
+  color:seededRandom(i+7100)
+}));
+
+const galaxyData=[
+  {x:-.66,y:-.42,size:1.25,rotation:.3},
+  {x:.63,y:-.55,size:.72,rotation:1.7},
+  {x:.55,y:.48,size:1.5,rotation:2.4},
+  {x:-.72,y:.57,size:.58,rotation:4.1},
+  {x:.03,y:-.78,size:.92,rotation:5.2},
+  {x:-.12,y:.72,size:1.12,rotation:3.2},
+  {x:.82,y:.04,size:.48,rotation:2.1},
+  {x:-.86,y:-.08,size:.82,rotation:4.7}
+];
+
+function wrapY(y,top,bottom){
+  const range=bottom-top;
+  return ((y-top)%range+range)%range+top;
+}
+
+function drawNebula(x,y,r,alpha,color){
+  if(r<=0)return;
+  ctx.save();
+  ctx.globalAlpha=alpha;
+  const gradient=ctx.createRadialGradient(x,y,0,x,y,r);
+  gradient.addColorStop(0,color);
+  gradient.addColorStop(.38,"rgba(100,90,200,.10)");
+  gradient.addColorStop(1,"rgba(0,0,0,0)");
+  ctx.fillStyle=gradient;
+  ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
+  ctx.restore();
+}
+
+function drawGalaxy(x,y,r,rotation,alpha,time){
+  if(r<2)return;
+  ctx.save();
+  ctx.translate(x,y);
+  ctx.rotate(rotation+time*.012);
+  ctx.globalAlpha=alpha;
+
+  const nebula=ctx.createRadialGradient(0,0,1,0,0,r);
+  nebula.addColorStop(0,"rgba(225,225,255,.48)");
+  nebula.addColorStop(.13,"rgba(155,145,255,.25)");
+  nebula.addColorStop(.43,"rgba(110,105,220,.15)");
+  nebula.addColorStop(1,"rgba(30,40,100,0)");
+  ctx.fillStyle=nebula;
+  ctx.beginPath();ctx.ellipse(0,0,r,r*.42,0,0,Math.PI*2);ctx.fill();
+
+  for(let arm=0;arm<3;arm++){
+    const offset=arm*Math.PI*2/3;
+    ctx.beginPath();
+    for(let i=0;i<=180;i++){
+      const t=i/180;
+      const angle=offset+t*5.7;
+      const distance=r*(.04+t*.92);
+      const px=Math.cos(angle)*distance;
+      const py=Math.sin(angle)*distance*.42;
+      if(i===0)ctx.moveTo(px,py);else ctx.lineTo(px,py);
+    }
+    ctx.strokeStyle=arm===0?"rgba(195,185,255,.78)":"rgba(125,155,255,.58)";
+    ctx.lineWidth=Math.max(.6,r*.012);
+    ctx.shadowColor="#aaaaff";
+    ctx.shadowBlur=r*.08;
+    ctx.stroke();
+  }
+
+  const core=ctx.createRadialGradient(0,0,0,0,0,r*.17);
+  core.addColorStop(0,"rgba(255,255,255,.98)");
+  core.addColorStop(.25,"rgba(220,220,255,.85)");
+  core.addColorStop(1,"rgba(130,120,255,0)");
+  ctx.fillStyle=core;
+  ctx.beginPath();ctx.arc(0,0,r*.2,0,Math.PI*2);ctx.fill();
+
+  for(let i=0;i<85;i++){
+    const arm=i%3;
+    const t=seededRandom(i+arm*500);
+    const angle=arm*Math.PI*2/3+t*5.7;
+    const distance=r*(.08+t*.84);
+    const spread=(seededRandom(i+200)*.13-.065)*r;
+    const px=Math.cos(angle)*distance+spread;
+    const py=Math.sin(angle)*distance*.42+spread*.42;
+    ctx.fillStyle=i%7===0?"rgba(235,230,255,.95)":"rgba(180,195,255,.8)";
+    ctx.beginPath();ctx.arc(px,py,Math.max(.45,r*.008),0,Math.PI*2);ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawShootingStars(elapsed,alpha){
+  // Mehrere zeitversetzte Sternschnuppen, die gelegentlich
+  // durch das Bild ziehen.
+  const events=[
+    {period:13,offset:3.5,x:.08,y:.19,length:125,speed:1.1},
+    {period:19,offset:11,x:.78,y:.12,length:105,speed:1.35},
+    {period:23,offset:6,x:.38,y:.36,length:150,speed:1.0},
+    {period:17,offset:14,x:.91,y:.48,length:90,speed:1.5}
+  ];
+
+  events.forEach((s,i)=>{
+    const local=(elapsed-s.offset+i*2+1000*s.period)%s.period;
+    const duration=1.15;
+    if(local>duration)return;
+
+    const p=local/duration;
+    const x=W*s.x-p*W*.24;
+    const y=H*s.y+p*H*.20;
+    const length=s.length*(.6+.4*Math.sin(p*Math.PI));
+
+    const tailX=x+length*.72;
+    const tailY=y-length*.55;
+
+    ctx.save();
+    ctx.globalAlpha=alpha*Math.sin(p*Math.PI)*.8;
+    const gradient=ctx.createLinearGradient(tailX,tailY,x,y);
+    gradient.addColorStop(0,"rgba(145,155,255,0)");
+    gradient.addColorStop(.65,"rgba(165,175,255,.22)");
+    gradient.addColorStop(1,"rgba(235,235,255,.95)");
+    ctx.strokeStyle=gradient;
+    ctx.lineWidth=1.5;
+    ctx.shadowColor="#aab5ff";
+    ctx.shadowBlur=12;
+    ctx.beginPath();
+    ctx.moveTo(tailX,tailY);
+    ctx.lineTo(x,y);
+    ctx.stroke();
+
+    ctx.fillStyle="#fff";
+    ctx.shadowBlur=15;
+    ctx.beginPath();
+    ctx.arc(x,y,1.8,0,Math.PI*2);
+    ctx.fill();
+    ctx.restore();
+  });
+}
+
+function drawUniverse(elapsed,alpha,tip){
+  if(elapsed<1)return;
+
+  const appear=ease(smooth(1,8,elapsed));
+  const expansion=1+elapsed*.055+elapsed*elapsed*.0018;
+  const radius=Math.min(Math.max(W,H)*1.5,Math.max(W,H)*(.18+expansion*.22));
+
+  const scrollDistance=H*(.035*elapsed+.0045*elapsed*elapsed);
+
+  ctx.save();
+
+  const cosmicGlow=ctx.createRadialGradient(
+    tip.x,tip.y,0,tip.x,tip.y,radius
+  );
+  cosmicGlow.addColorStop(0,`rgba(65,40,125,${.16*appear})`);
+  cosmicGlow.addColorStop(.35,`rgba(32,45,105,${.10*appear})`);
+  cosmicGlow.addColorStop(.72,`rgba(25,20,75,${.055*appear})`);
+  cosmicGlow.addColorStop(1,"rgba(3,4,12,0)");
+  ctx.fillStyle=cosmicGlow;
+  ctx.fillRect(0,0,W,H);
+
+  // Nebel in wenigen abgestimmten Farben.
+  const nebulaColors=[
+    "rgba(90,80,220,.18)",
+    "rgba(130,75,190,.17)",
+    "rgba(65,105,190,.15)",
+    "rgba(155,85,185,.14)",
+    "rgba(95,90,210,.13)"
+  ];
+
+  for(let i=0;i<nebulaColors.length;i++){
+    const angle=i*2.4+elapsed*.009;
+    const distance=radius*(.28+(i%3)*.17);
+    const x=tip.x+Math.cos(angle)*distance;
+    const baseY=tip.y+Math.sin(angle)*distance*.72;
+    const y=wrapY(baseY+scrollDistance*(.35+i*.08),-radius,H+radius);
+    drawNebula(x,y,radius*(.17+(i%2)*.07),appear*.7,nebulaColors[i]);
+  }
+
+  // Sterne ziehen nach unten vorbei.
+  for(let i=0;i<universeStars.length;i++){
+    const s=universeStars[i];
+    const x=tip.x+s.x*radius;
+    const baseY=tip.y+s.y*radius;
+    const y=wrapY(baseY+scrollDistance*(.65+s.brightness*.45),-8,H+8);
+
+    if(x<-10||x>W+10)continue;
+
+    const twinkle=.55+.45*Math.sin(elapsed*1.4+s.phase);
+    const brightness=s.brightness*twinkle;
+    ctx.globalAlpha=alpha*appear*brightness*.9;
+
+    if(s.color<.35)ctx.fillStyle="#b9c8ff";
+    else if(s.color<.65)ctx.fillStyle="#e0d9ff";
+    else ctx.fillStyle="#ffffff";
+
+    const size=s.size*(.8+expansion*.018);
+    ctx.beginPath();ctx.arc(x,y,size,0,Math.PI*2);ctx.fill();
+
+    if(s.size>1.45){
+      ctx.strokeStyle="rgba(190,205,255,.65)";
+      ctx.lineWidth=.6;
+      ctx.beginPath();
+      ctx.moveTo(x-size*3,y);ctx.lineTo(x+size*3,y);
+      ctx.moveTo(x,y-size*3);ctx.lineTo(x,y+size*3);
+      ctx.stroke();
+    }
+  }
+
+  // Sternhaufen.
+  for(let c=0;c<16;c++){
+    const angle=c*2.399+elapsed*.006;
+    const distance=radius*(.18+(c%4)*.17);
+    const clusterX=tip.x+Math.cos(angle)*distance;
+    const baseY=tip.y+Math.sin(angle)*distance*.75;
+    const clusterY=wrapY(baseY+scrollDistance*(.5+(c%3)*.12),-100,H+100);
+    const clusterRadius=radius*(.025+(c%3)*.012);
+
+    const clusterGlow=ctx.createRadialGradient(
+      clusterX,clusterY,0,clusterX,clusterY,clusterRadius
+    );
+    clusterGlow.addColorStop(0,"rgba(170,175,255,.18)");
+    clusterGlow.addColorStop(1,"rgba(130,100,255,0)");
+
+    ctx.globalAlpha=alpha*appear;
+    ctx.fillStyle=clusterGlow;
+    ctx.beginPath();ctx.arc(clusterX,clusterY,clusterRadius,0,Math.PI*2);ctx.fill();
+
+    for(let j=0;j<28;j++){
+      const a=seededRandom(c*100+j)*Math.PI*2;
+      const d=Math.sqrt(seededRandom(c*200+j))*clusterRadius;
+      const sx=clusterX+Math.cos(a)*d;
+      const sy=clusterY+Math.sin(a)*d;
+      ctx.globalAlpha=alpha*appear*(.35+seededRandom(j+c)*.65);
+      ctx.fillStyle=j%4===0?"#d8d5ff":"#ffffff";
+      ctx.beginPath();
+      ctx.arc(sx,sy,.5+seededRandom(j+500)*1.1,0,Math.PI*2);
+      ctx.fill();
+    }
+  }
+
+  // Große und kleine Galaxien mit unterschiedlichen Größen.
+  const galaxyScale=Math.min(1.8,.4+elapsed*.018);
+
+  galaxyData.forEach((g,i)=>{
+    const angle=g.rotation+elapsed*.008;
+    const distance=radius*.78;
+    const gx=tip.x+g.x*distance;
+    const baseY=tip.y+g.y*distance;
+    const gy=wrapY(baseY+scrollDistance*(.72+(i%3)*.16),-250,H+250);
+    const galaxyRadius=Math.min(W,H)*(.045+elapsed*.0012)*g.size*galaxyScale;
+    const galaxyAlpha=appear*ease(smooth(5+i*.8,13+i*.8,elapsed));
+
+    drawGalaxy(gx,gy,galaxyRadius,angle,alpha*galaxyAlpha,elapsed);
+  });
+
+  // Entfernte kleine Spiralnebel.
+  for(let i=0;i<24;i++){
+    const angle=seededRandom(i+900)*Math.PI*2+elapsed*.002;
+    const distance=radius*(.35+seededRandom(i+1200)*.7);
+    const gx=tip.x+Math.cos(angle)*distance;
+    const baseY=tip.y+Math.sin(angle)*distance*.72;
+    const gy=wrapY(baseY+scrollDistance*(.8+(i%4)*.09),-100,H+100);
+
+    if(gx<-100||gx>W+100)continue;
+
+    const r=3+seededRandom(i+1500)*9+elapsed*.025;
+    ctx.globalAlpha=alpha*appear*.55;
+    ctx.fillStyle="rgba(175,185,255,.75)";
+    ctx.beginPath();ctx.ellipse(gx,gy,r,r*.35,angle,0,Math.PI*2);ctx.fill();
+
+    ctx.globalAlpha=alpha*appear*.7;
+    ctx.fillStyle="#fff";
+    ctx.beginPath();ctx.arc(gx,gy,1.1,0,Math.PI*2);ctx.fill();
+  }
+
+  // Kosmische Partikel.
+  for(let i=0;i<90;i++){
+    const x=seededRandom(i+3000)*W;
+    const baseY=seededRandom(i+4000)*H;
+    const y=wrapY(baseY+scrollDistance*1.35,-5,H+5);
+    const r=.5+seededRandom(i+5000)*1.1;
+    ctx.globalAlpha=alpha*appear*.55;
+    ctx.fillStyle="#c8d8ff";
+    ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
+  }
+
+  drawShootingStars(elapsed,alpha);
 
   ctx.restore();
 }
 
-// Exponentialfunktion: f(0)=0
-function exponential(x){
-  return .055*(Math.exp(.16*x)-1);
-}
+// --------------------------------------------------
+// EXPONENTIALGRAPH UND ZEITACHSE
+// --------------------------------------------------
+
+function exponential(x){return .055*(Math.exp(.16*x)-1)}
 
 const years=[
   {x:10,label:"JAHR 1"},
@@ -523,173 +745,299 @@ const years=[
   {x:40,label:"JAHR 4"}
 ];
 
-function drawFutureGraph(progress,alpha){
-  const maxX=50;
-  const currentX=maxX*progress;
-  const steps=700;
-  const n=Math.floor(steps*progress);
+function drawFutureGraph(progress,alpha,chaseTime=null){
 
-  if(n<1)return;
+  // Ursprünglicher Graph mit Achsen.
+  if(chaseTime===null){
+    const maxX=50;
+    const currentX=maxX*progress;
+    const steps=700;
+    const n=Math.floor(steps*progress);
+    if(n<1)return;
+
+    ctx.save();
+    ctx.globalAlpha=alpha;
+
+    const origin=graphPoint(0);
+    const end=graphPoint(maxX);
+
+    ctx.strokeStyle="#687080";
+    ctx.lineWidth=1.3;
+    ctx.beginPath();
+    ctx.moveTo(origin.x,origin.y);
+    ctx.lineTo(W*.94,origin.y);
+    ctx.moveTo(origin.x,H*.92);
+    ctx.lineTo(origin.x,end.y-12);
+    ctx.stroke();
+
+    text("0",origin.x-13,origin.y+17,11,"#aab2c0",alpha);
+    text("x",W*.94-5,origin.y-10,12,"#aab2c0",alpha);
+    text("y",origin.x+9,end.y+5,12,"#aab2c0",alpha);
+
+    ctx.strokeStyle="#ff315c";
+    ctx.lineWidth=3.2;
+    ctx.lineCap="round";
+    glow("#ff1744",20);
+    ctx.beginPath();
+
+    for(let i=0;i<=n;i++){
+      const p=graphPoint(maxX*i/steps);
+      if(i===0)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y);
+    }
+    ctx.stroke();
+
+    const p=graphPoint(currentX);
+    ctx.fillStyle="#fff";
+    glow("#ff1744",22);
+    ctx.beginPath();ctx.arc(p.x,p.y,5,0,Math.PI*2);ctx.fill();
+
+    if(progress>.02){
+      const before=graphPoint(Math.max(0,currentX-.5));
+      arrow(before,p,"#ff315c",alpha);
+    }
+
+    years.forEach(year=>{
+      if(currentX>=year.x){
+        const q=graphPoint(year.x);
+        ctx.strokeStyle="#ff829a";
+        ctx.lineWidth=1;
+        ctx.beginPath();ctx.moveTo(q.x,q.y);ctx.lineTo(q.x,q.y-34);ctx.stroke();
+        text(year.label,q.x-25,q.y-43,12,"#ff9aad",alpha);
+        ctx.beginPath();ctx.arc(q.x,q.y,4,0,Math.PI*2);
+        ctx.fillStyle="#fff";ctx.fill();
+      }
+    });
+
+    const timelineY=H*.94;
+    const left=W*.12;
+    const right=W*.91;
+
+    ctx.globalAlpha=alpha*.85;
+    ctx.strokeStyle="#a34a65";
+    ctx.lineWidth=1.4;
+    ctx.beginPath();ctx.moveTo(left,timelineY);ctx.lineTo(right,timelineY);ctx.stroke();
+
+    years.forEach((year,index)=>{
+      const x=left+(year.x/maxX)*(right-left);
+      const reached=currentX>=year.x;
+      ctx.globalAlpha=alpha*(reached?1:.45);
+      ctx.strokeStyle=reached?"#ff315c":"#77808e";
+      ctx.fillStyle=reached?"#ff9aad":"#77808e";
+      ctx.beginPath();ctx.moveTo(x,timelineY-5);ctx.lineTo(x,timelineY+5);ctx.stroke();
+      ctx.beginPath();ctx.arc(x,timelineY,3.5,0,Math.PI*2);ctx.fill();
+      text(String(index+1),x-3,timelineY+19,12,reached?"#ff9aad":"#77808e",alpha);
+    });
+
+    text("ZEIT (JAHRE)",right-90,timelineY-12,10,"#ff9aad",alpha);
+    text("f(x) = 0.055 · (e⁰·¹⁶ˣ − 1)",18,H-55,13,"#ff9aad",alpha);
+    text("f(0) = 0",origin.x+10,origin.y+22,12,"#ff9aad",alpha);
+    text("f'(x) = 0.0088 · e⁰·¹⁶ˣ",18,H-34,11,"#ff9aad",alpha);
+
+    ctx.restore();
+    return;
+  }
+
+  // ------------------------------------------------
+  // SCHLUSSPHASE: DIESELBE EXPONENTIALKURVE
+  // ------------------------------------------------
+
+  const elapsed=chaseTime;
+
+  /*
+    Wichtig:
+    Es wird keine neue Kurvenform erzeugt.
+
+    Der Graph verwendet weiterhin exakt dieselbe Funktion
+    graphPoint(x), auch für x-Werte größer als 50.
+
+    Die Kamera folgt lediglich der wachsenden Spitze.
+    Bei elapsed = 0 ist die Abbildung identisch mit dem
+    Ende des ursprünglichen Graphen.
+  */
+
+  // Die ursprüngliche Kurve wird mathematisch fortgesetzt.
+  const continuedX=50+.55*elapsed+.006*elapsed*elapsed;
+
+  // Die Spitze wird von der Kamera verfolgt.
+  // Zu Beginn liegt sie exakt am ursprünglichen Endpunkt.
+  const originalTip=graphPoint(50);
+  const rawTip=graphPoint(continuedX);
+
+  const rise=1-Math.exp(-elapsed/28);
+  const targetTip={
+    x:originalTip.x-W*.105*(1-Math.exp(-elapsed/18)),
+    y:originalTip.y-H*.115*rise
+  };
+
+  // Langsamer Kamera-Zoom, ohne die Kurvenform zu verändern.
+  const cameraZoom=Math.min(
+    5.5,
+    Math.exp(.0045*elapsed+.000025*elapsed*elapsed)
+  );
+
+  function cameraPoint(x){
+    const p=graphPoint(x);
+    return {
+      x:targetTip.x+(p.x-rawTip.x)*cameraZoom,
+      y:targetTip.y+(p.y-rawTip.y)*cameraZoom
+    };
+  }
+
+  const tip=cameraPoint(continuedX);
+
+  // Universum bewegt sich hinter der Kurve nach unten.
+  drawUniverse(elapsed,alpha,tip);
 
   ctx.save();
   ctx.globalAlpha=alpha;
 
-  const origin=graphPoint(0);
-  const end=graphPoint(maxX);
-
-  // Koordinatenachsen
-  ctx.strokeStyle="#687080";
-  ctx.lineWidth=1.3;
-
-  ctx.beginPath();
-  ctx.moveTo(origin.x,origin.y);
-  ctx.lineTo(W*.94,origin.y);
-
-  ctx.moveTo(origin.x,H*.92);
-  ctx.lineTo(origin.x,end.y-12);
-  ctx.stroke();
-
-  text("0",origin.x-13,origin.y+17,11,"#aab2c0",alpha);
-  text("x",W*.94-5,origin.y-10,12,"#aab2c0",alpha);
-  text("y",origin.x+9,end.y+5,12,"#aab2c0",alpha);
-
-  // Exponentialkurve
-  ctx.strokeStyle="#ff315c";
-  ctx.lineWidth=3.2;
-  ctx.lineCap="round";
-  glow("#ff1744",20);
+  // Dieselbe ursprüngliche Exponentialfunktion.
+  // Der komplette sichtbare Kurvenabschnitt wird fortgesetzt.
+  const steps=1000;
+  const startX=0;
 
   ctx.beginPath();
 
-  for(let i=0;i<=n;i++){
-    const x=maxX*i/steps;
-    const p=graphPoint(x);
+  for(let i=0;i<=steps;i++){
+    const x=startX+(continuedX-startX)*i/steps;
+    const p=cameraPoint(x);
 
     if(i===0)ctx.moveTo(p.x,p.y);
     else ctx.lineTo(p.x,p.y);
   }
 
+  ctx.strokeStyle="#ff315c";
+  ctx.lineWidth=3.7;
+  ctx.lineCap="round";
+  ctx.lineJoin="round";
+  glow("#ff1744",26);
   ctx.stroke();
 
-  // Beweglicher Punkt
-  const p=graphPoint(currentX);
+  // Pfeil bleibt an der echten Spitze derselben Kurve.
+  const previous=cameraPoint(Math.max(0,continuedX-.35));
+  arrow(previous,tip,"#ff315c",alpha);
 
+  // Leuchtender Endpunkt.
   ctx.fillStyle="#fff";
-  glow("#ff1744",22);
+  glow("#ff1744",27);
   ctx.beginPath();
-  ctx.arc(p.x,p.y,5,0,Math.PI*2);
+  ctx.arc(tip.x,tip.y,4.5,0,Math.PI*2);
   ctx.fill();
 
-  if(progress>.02){
-    const before=graphPoint(Math.max(0,currentX-.5));
-    arrow(before,p,"#ff315c",alpha);
-  }
-
-  // Jahresmarkierungen
-  years.forEach(year=>{
-    if(currentX>=year.x){
-      const q=graphPoint(year.x);
-
-      ctx.strokeStyle="#ff829a";
-      ctx.lineWidth=1;
-
-      ctx.beginPath();
-      ctx.moveTo(q.x,q.y);
-      ctx.lineTo(q.x,q.y-34);
-      ctx.stroke();
-
-      text(year.label,q.x-25,q.y-43,12,"#ff9aad",alpha);
-
-      ctx.beginPath();
-      ctx.arc(q.x,q.y,4,0,Math.PI*2);
-      ctx.fillStyle="#fff";
-      ctx.fill();
-    }
-  });
-
-  // Formeln
-  text(
-    "f(x) = 0.055 · (e⁰·¹⁶ˣ − 1)",
-    18,H-55,13,"#ff9aad",alpha
+  // Lichtschein an der Pfeilspitze.
+  const headGlow=ctx.createRadialGradient(
+    tip.x,tip.y,0,tip.x,tip.y,40
   );
+  headGlow.addColorStop(0,"rgba(255,40,90,.24)");
+  headGlow.addColorStop(1,"rgba(255,40,90,0)");
+  ctx.fillStyle=headGlow;
+  ctx.beginPath();
+  ctx.arc(tip.x,tip.y,40,0,Math.PI*2);
+  ctx.fill();
 
-  text(
-    "f(0) = 0",
-    origin.x+10,origin.y+22,12,"#ff9aad",alpha
-  );
-
-  text(
-    "f'(x) = 0.0088 · e⁰·¹⁶ˣ",
-    18,H-34,11,"#ff9aad",alpha
-  );
-
-  // Endzustand
-  if(progress>=.99){
-    text("∞",end.x-5,end.y-18,34,"#ff315c",alpha);
-    text("lim f(x) = ∞",end.x-125,end.y+28,12,"#ff9aad",alpha);
-    text("x → ∞",end.x-125,end.y+45,11,"#ff9aad",alpha);
+  // Unendlichkeitszeichen.
+  const infinityAlpha=ease(smooth(9,15,elapsed));
+  if(infinityAlpha>.001){
+    ctx.save();
+    ctx.globalAlpha=alpha*infinityAlpha;
+    ctx.font=`bold ${Math.max(25,Math.min(46,30+elapsed*.45))}px Arial`;
+    ctx.textAlign="center";
+    ctx.textBaseline="middle";
+    ctx.fillStyle="#ff315c";
+    glow("#ff1744",28);
+    ctx.fillText(
+      "∞",
+      tip.x+Math.min(W*.12,24+elapsed*1.2),
+      tip.y-34
+    );
+    ctx.restore();
   }
 
   ctx.restore();
 }
 
-// Startknopf: Animation und Musik beginnen gemeinsam.
+// --------------------------------------------------
+// START UND MUSIK
+// --------------------------------------------------
+
 startButton.addEventListener("click",()=>{
   if(started)return;
-
   started=true;
   startTime=performance.now();
-
   startScreen.classList.add("hidden");
-
   music.volume=.55;
-
-  // Musikdatei ist optional. Animation läuft auch ohne sie.
   music.play().catch(()=>{
-    console.warn("Musik konnte nicht gestartet werden. Prüfe musik.mp3.");
+    console.warn("Musik konnte nicht gestartet werden. Prüfe die MP3-Datei.");
   });
 });
 
-// Gesamte Animation
+// --------------------------------------------------
+// HAUPTANIMATION
+// --------------------------------------------------
+
 function frame(now){
   const t=started?(now-startTime)/1000:0;
-
   ctx.clearRect(0,0,W,H);
 
-  // Hintergrund und Vektorfeld
-  drawGrid(.48);
-  drawAxes(.55);
-  drawVectorField(t,.48);
-  drawParticles(t,.32);
+  if(!started){
+    drawBackground(t);
+    drawGrid(.55);
+    drawAxes(.55);
+    drawVectorField(t,.38);
+    drawParticles(t,.55);
+    requestAnimationFrame(frame);
+    return;
+  }
 
-  if(started){
+  // PHASE 1: A, R, HERZ UND GRAPH
+  if(t<72){
+    heading.style.opacity=1;
+    drawBackground(t);
+    drawGrid(.55);
+    drawAxes(.55);
+    drawVectorField(t,.38);
+    drawParticles(t,.55);
 
-    // PHASE 1: Buchstaben erscheinen und verschwinden
-    const lettersIn=fadeIn(1,5,t);
-    const lettersOut=fadeOut(15,20,t);
-    const lettersAlpha=lettersIn*lettersOut;
+    const heartProgress=ease(smooth(26,40,t));
 
-    if(t<20){
-      drawLetter(A,-11,ease(smooth(1,7,t)),lettersAlpha);
-      drawLetter(R,11,ease(smooth(5,11,t)),lettersAlpha);
+    if(t<26){
+      drawInitialsAnimation(t);
+    }else{
+      drawHeartVectorField(t,t<42?.85:.32);
+      drawHeart3D(Math.max(.001,heartProgress),t<42?1:.72,t);
+      drawInitialsAnimation(t);
     }
 
-    // PHASE 2: Herz
-    const heartIn=fadeIn(21,25,t);
-    const heartOut=fadeOut(36,41,t);
-    const heartAlpha=heartIn*heartOut;
-
-    if(t>=21&&t<41){
-      drawHeart(ease(smooth(21,35,t)),heartAlpha);
-    }
-
-    // PHASE 3: Exponentialfunktion
     const graphIn=fadeIn(42,45,t);
-
     if(t>=42){
       const graphProgress=Math.pow(smooth(44,72,t),1.65);
       drawFutureGraph(graphProgress,graphIn);
     }
+  }
+
+  // PHASE 2: ÜBERGANG INS UNIVERSUM
+  else{
+    const elapsed=t-72;
+    const transition=ease(smooth(0,4,elapsed));
+    const oldSceneAlpha=1-transition;
+
+    heading.style.opacity=oldSceneAlpha;
+
+    if(oldSceneAlpha>.001){
+      ctx.save();
+      drawBackground(t);
+      drawGrid(.55*oldSceneAlpha);
+      drawAxes(.55*oldSceneAlpha);
+      drawVectorField(t,.38*oldSceneAlpha);
+      drawParticles(t,.55*oldSceneAlpha);
+      drawHeartVectorField(t,.32*oldSceneAlpha);
+      drawHeart3D(1,.72*oldSceneAlpha,t);
+      drawInitialsAnimation(t,oldSceneAlpha);
+      ctx.restore();
+    }
+
+    // Die ursprüngliche Kurve läuft ohne Unterbrechung weiter.
+    drawFutureGraph(1,1,elapsed);
   }
 
   requestAnimationFrame(frame);
@@ -697,7 +1045,6 @@ function frame(now){
 
 requestAnimationFrame(frame);
 </script>
-
 </body>
-
 </html>
+
