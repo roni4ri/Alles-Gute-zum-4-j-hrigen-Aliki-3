@@ -219,10 +219,8 @@ function drawVectorField(time,alpha,progress=1){
   const total=columns.length;
 
   columns.forEach((point,index)=>{
-    // Jeder Pfeil erhält einen eigenen, leicht versetzten Startzeitpunkt.
     const delay=index/total*.72;
     const localProgress=ease(smooth(delay,delay+.16,progress));
-
     if(localProgress<=0)return;
 
     const x=point.x;
@@ -389,7 +387,6 @@ function drawHeartVectorField(time,alpha,progress=1){
     }
   });
 
-  // Das Feld baut sich in einer ruhigen Welle um das Herz herum auf.
   const total=points.length;
 
   points.forEach((point,index)=>{
@@ -791,18 +788,28 @@ function drawFutureGraph(progress,alpha,chaseTime=null){
 
   if(chaseTime===null){
     const maxX=50;
-    const currentX=maxX*progress;
+
+    /*
+      Ablauf:
+      1. Zuerst wird die Zeitachse eingeblendet.
+      2. Danach erscheinen die Jahresmarkierungen.
+      3. Erst wenn die Zeitachse steht, beginnt die rote Kurve.
+    */
+
+    const timelineProgress=ease(smooth(0,.22,progress));
+    const curveProgress=ease(smooth(.22,1,progress));
+
+    const currentX=maxX*curveProgress;
     const steps=700;
-    const n=Math.floor(steps*progress);
-    if(n<1)return;
+    const n=Math.floor(steps*curveProgress);
 
     ctx.save();
 
     const origin=graphPoint(0);
     const end=graphPoint(maxX);
 
-    // Achsen werden langsam eingeblendet.
-    const axisAlpha=ease(smooth(0,.32,progress));
+    // Graph-Achsen zuerst einblenden.
+    const axisAlpha=ease(smooth(0,.18,progress));
     ctx.globalAlpha=alpha*axisAlpha;
     ctx.strokeStyle="#687080";
     ctx.lineWidth=1.3;
@@ -817,32 +824,90 @@ function drawFutureGraph(progress,alpha,chaseTime=null){
     text("x",W*.94-5,origin.y-10,12,"#aab2c0",axisAlpha);
     text("y",origin.x+9,end.y+5,12,"#aab2c0",axisAlpha);
 
-    // Die Kurve wird kontinuierlich gezeichnet.
-    const curveAlpha=ease(smooth(.03,.25,progress));
-    ctx.globalAlpha=alpha*curveAlpha;
-    ctx.strokeStyle="#ff315c";
-    ctx.lineWidth=3.2;
-    ctx.lineCap="round";
-    glow("#ff1744",20);
+    // Die untere Zeitachse erscheint vor dem Graphen.
+    const timelineY=H*.94;
+    const left=W*.12;
+    const right=W*.91;
+    const timelineEnd=left+(right-left)*timelineProgress;
+
+    ctx.save();
+    ctx.globalAlpha=alpha;
+    ctx.strokeStyle="#a34a65";
+    ctx.lineWidth=1.4;
     ctx.beginPath();
-
-    for(let i=0;i<=n;i++){
-      const p=graphPoint(maxX*i/steps);
-      if(i===0)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y);
-    }
+    ctx.moveTo(left,timelineY);
+    ctx.lineTo(timelineEnd,timelineY);
     ctx.stroke();
+    ctx.restore();
 
-    const p=graphPoint(currentX);
-    ctx.fillStyle="#fff";
-    glow("#ff1744",22);
-    ctx.beginPath();ctx.arc(p.x,p.y,5,0,Math.PI*2);ctx.fill();
+    // Jahresmarkierungen bauen sich zusammen mit der Zeitachse auf.
+    years.forEach((year,index)=>{
+      const x=left+(year.x/maxX)*(right-left);
+      const markProgress=ease(smooth(
+        year.x/maxX-.035,
+        year.x/maxX+.035,
+        timelineProgress
+      ));
 
-    if(progress>.02){
-      const before=graphPoint(Math.max(0,currentX-.5));
-      arrow(before,p,"#ff315c",alpha*curveAlpha);
+      if(markProgress<=0)return;
+
+      ctx.save();
+      ctx.globalAlpha=alpha*markProgress;
+      ctx.strokeStyle="#77808e";
+      ctx.fillStyle="#77808e";
+
+      ctx.beginPath();
+      ctx.moveTo(x,timelineY-5*markProgress);
+      ctx.lineTo(x,timelineY+5*markProgress);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(x,timelineY,3.5*markProgress,0,Math.PI*2);
+      ctx.fill();
+
+      text(String(index+1),x-3,timelineY+19,12,
+        "#77808e",markProgress);
+
+      ctx.restore();
+    });
+
+    const timelineLabelAlpha=ease(smooth(.65,.95,timelineProgress));
+    text("ZEIT (JAHRE)",right-90,timelineY-12,10,
+      "#ff9aad",timelineLabelAlpha);
+
+    // Erst jetzt beginnt der Graph.
+    if(n>0){
+      ctx.save();
+      ctx.globalAlpha=alpha;
+      ctx.strokeStyle="#ff315c";
+      ctx.lineWidth=3.2;
+      ctx.lineCap="round";
+      glow("#ff1744",20);
+      ctx.beginPath();
+
+      for(let i=0;i<=n;i++){
+        const p=graphPoint(maxX*i/steps);
+        if(i===0)ctx.moveTo(p.x,p.y);
+        else ctx.lineTo(p.x,p.y);
+      }
+      ctx.stroke();
+
+      const p=graphPoint(currentX);
+      ctx.fillStyle="#fff";
+      glow("#ff1744",22);
+      ctx.beginPath();
+      ctx.arc(p.x,p.y,5,0,Math.PI*2);
+      ctx.fill();
+
+      if(curveProgress>.02){
+        const before=graphPoint(Math.max(0,currentX-.5));
+        arrow(before,p,"#ff315c",alpha);
+      }
+      ctx.restore();
     }
 
-    // Jahresmarkierungen gleiten weich in die Szene.
+    // Markierungen auf dem Graphen erscheinen erst,
+    // wenn die Kurve die jeweiligen Jahre erreicht.
     years.forEach(year=>{
       const yearProgress=ease(smooth(year.x-2.5,year.x+1.5,currentX));
       if(yearProgress<=0)return;
@@ -866,49 +931,7 @@ function drawFutureGraph(progress,alpha,chaseTime=null){
       ctx.restore();
     });
 
-    // Zeitachse: eigene weiche Einblendung.
-    const timelineProgress=ease(smooth(.12,.48,progress));
-    const timelineY=H*.94;
-    const left=W*.12;
-    const right=W*.91;
-
-    ctx.save();
-    ctx.globalAlpha=alpha*timelineProgress*.85;
-    ctx.strokeStyle="#a34a65";
-    ctx.lineWidth=1.4;
-    ctx.beginPath();
-    ctx.moveTo(left,timelineY);
-    ctx.lineTo(left+(right-left)*timelineProgress,timelineY);
-    ctx.stroke();
-    ctx.restore();
-
-    years.forEach((year,index)=>{
-      const x=left+(year.x/maxX)*(right-left);
-      const reached=ease(smooth(year.x-2.5,year.x+1.5,currentX));
-      const markAlpha=timelineProgress*(.45+.55*reached);
-
-      ctx.save();
-      ctx.globalAlpha=alpha*markAlpha;
-      ctx.strokeStyle=reached>.5?"#ff315c":"#77808e";
-      ctx.fillStyle=reached>.5?"#ff9aad":"#77808e";
-      ctx.beginPath();
-      ctx.moveTo(x,timelineY-5);
-      ctx.lineTo(x,timelineY+5);
-      ctx.stroke();
-
-      ctx.beginPath();
-      ctx.arc(x,timelineY,3.5,0,Math.PI*2);
-      ctx.fill();
-
-      text(String(index+1),x-3,timelineY+19,12,
-        reached>.5?"#ff9aad":"#77808e",markAlpha);
-      ctx.restore();
-    });
-
-    text("ZEIT (JAHRE)",right-90,timelineY-12,10,
-      "#ff9aad",timelineProgress);
-
-    const formulaAlpha=ease(smooth(.25,.55,progress));
+    const formulaAlpha=ease(smooth(.32,.58,curveProgress));
     text("f(x) = 0.055 · (e⁰·¹⁶ˣ − 1)",18,H-55,13,
       "#ff9aad",formulaAlpha);
     text("f(0) = 0",origin.x+10,origin.y+22,12,
@@ -930,10 +953,13 @@ function drawFutureGraph(progress,alpha,chaseTime=null){
   const originalTip=graphPoint(50);
   const rawTip=graphPoint(continuedX);
 
-  const rise=1-Math.exp(-elapsed/28);
+  // Die Kamera folgt der Spitze, die zunehmend nach oben schießt.
+  // Die Bewegung beginnt weich und beschleunigt sich sichtbar.
+  const upwardMovement=.62*(1-Math.exp(-elapsed/20));
+
   const targetTip={
     x:originalTip.x-W*.105*(1-Math.exp(-elapsed/18)),
-    y:originalTip.y-H*.115*rise
+    y:originalTip.y-H*upwardMovement
   };
 
   const cameraZoom=Math.min(
@@ -951,6 +977,7 @@ function drawFutureGraph(progress,alpha,chaseTime=null){
 
   const tip=cameraPoint(continuedX);
 
+  // Universum bewegt sich hinter der Kurve nach unten.
   drawUniverse(elapsed,alpha,tip);
 
   ctx.save();
@@ -976,6 +1003,7 @@ function drawFutureGraph(progress,alpha,chaseTime=null){
   glow("#ff1744",26);
   ctx.stroke();
 
+  // Pfeil bleibt an der echten Spitze derselben Kurve.
   const previous=cameraPoint(Math.max(0,continuedX-.35));
   arrow(previous,tip,"#ff315c",alpha);
 
@@ -1055,7 +1083,6 @@ function frame(now){
     drawGrid(.55);
     drawAxes(.55);
 
-    // Das erste Vektorfeld baut sich über mehrere Sekunden auf.
     const vectorProgress=ease(smooth(1,13,t));
     drawVectorField(t,.38,vectorProgress);
 
@@ -1066,7 +1093,6 @@ function frame(now){
     if(t<26){
       drawInitialsAnimation(t);
     }else{
-      // Das Herz-Vektorfeld erscheint zeitversetzt und schrittweise.
       const heartFieldProgress=ease(smooth(26,39,t));
       const heartFieldAlpha=ease(smooth(26,29,t))*(t<42?.85:.32);
 
@@ -1076,12 +1102,11 @@ function frame(now){
         heartFieldProgress
       );
 
-      // Die Herzlinie wird langsam aufgebaut.
       drawHeart3D(Math.max(.001,heartProgress),t<42?1:.72,t);
       drawInitialsAnimation(t);
     }
 
-    // Graph und Zeitachse werden weich eingeblendet.
+    // Die Achse beginnt zuerst, danach folgt der Graph.
     const graphIn=fadeIn(42,49,t);
 
     if(t>=42){
@@ -1090,28 +1115,57 @@ function frame(now){
     }
   }
 
-  // PHASE 2: ÜBERGANG INS UNIVERSUM
+  // PHASE 2: HERZ UND BUCHSTABEN WANDERN NACH UNTEN,
+  // WÄHREND DIE GRAPHENSPITZE NACH OBEN SCHIESST.
   else{
     const elapsed=t-72;
-    const transition=ease(smooth(0,4,elapsed));
-    const oldSceneAlpha=1-transition;
 
-    heading.style.opacity=oldSceneAlpha;
+    // Hintergrund und Hilfselemente lösen sich langsam auf.
+    const backgroundFade=1-ease(smooth(2,7,elapsed));
+    heading.style.opacity=1-ease(smooth(2,6,elapsed));
 
-    if(oldSceneAlpha>.001){
-      ctx.save();
+    if(backgroundFade>.001){
       drawBackground(t);
-      drawGrid(.55*oldSceneAlpha);
-      drawAxes(.55*oldSceneAlpha);
-      drawVectorField(t,.38*oldSceneAlpha,1);
-      drawParticles(t,.55*oldSceneAlpha);
-      drawHeartVectorField(t,.32*oldSceneAlpha,1);
-      drawHeart3D(1,.72*oldSceneAlpha,t);
-      drawInitialsAnimation(t,oldSceneAlpha);
+      drawGrid(.55*backgroundFade);
+      drawAxes(.55*backgroundFade);
+      drawVectorField(t,.38*backgroundFade,1);
+      drawParticles(t,.55*backgroundFade);
+    }
+
+    // Herz und Buchstaben werden nicht abrupt ausgeblendet.
+    // Sie bewegen sich gemeinsam nach unten aus dem Bild.
+    const downwardProgress=ease(smooth(0,8,elapsed));
+    const downwardDistance=H*1.45*downwardProgress;
+
+    // Erst nach der Abwärtsbewegung beginnt das Ausblenden.
+    const movingSceneAlpha=1-ease(smooth(7,11,elapsed));
+
+    if(movingSceneAlpha>.001){
+      ctx.save();
+      ctx.translate(0,downwardDistance);
+
+      drawHeartVectorField(
+        t,
+        .32*movingSceneAlpha,
+        1
+      );
+
+      drawHeart3D(
+        1,
+        .72*movingSceneAlpha,
+        t
+      );
+
+      drawInitialsAnimation(
+        t,
+        movingSceneAlpha
+      );
+
       ctx.restore();
     }
 
-    // Die ursprüngliche Kurve läuft ohne Unterbrechung weiter.
+    // Die ursprüngliche Kurve läuft weiter.
+    // Ihre Spitze bewegt sich zunehmend nach oben.
     drawFutureGraph(1,1,elapsed);
   }
 
